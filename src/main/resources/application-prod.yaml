@@ -1,33 +1,99 @@
+server:
+  port: 8080
+  # Nginx에서 전달하는 프록시 헤더 처리
+  forward-headers-strategy: framework
+  shutdown: graceful
+
 spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+
+  # AWS RDS 데이터베이스 연결
   datasource:
     url: ${DB_URL}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
     driver-class-name: com.mysql.cj.jdbc.Driver
 
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+
+  # Docker Redis 연결
   data:
     redis:
       host: ${REDIS_HOST}
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD}
+      connect-timeout: 3s
+      timeout: 3s
 
+  # 운영 환경 JPA 설정
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: false
+
+  # Flyway는 별도 컨테이너에서 실행
+  flyway:
+    enabled: false
+
+  # 카카오 OAuth2 운영 환경 설정
+  security:
+    oauth2:
+      client:
+        registration:
+          kakao:
+            redirect-uri: ${KAKAO_REDIRECT_URI}
+
+# JWT 토큰 설정
 jwt:
   secret: ${JWT_SECRET}
   access-expiration: ${JWT_ACCESS_EXPIRATION:1800000}
   refresh-expiration: ${JWT_REFRESH_EXPIRATION:1209600000}
 
+# 운영 환경 로깅 설정
 logging:
   level:
     root: INFO
-
-    # Application
     com.firstpages: INFO
-
-    # Spring
     org.springframework: WARN
-
-    # Hibernate
     org.hibernate: WARN
 
-  pattern:
-    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] %logger{36} - %msg%n"
+# 애플리케이션 상태 확인
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+# 운영 환경 Swagger 비활성화
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+app:
+  # 프론트엔드 접근 허용 도메인
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS}
+
+  # OAuth2 인증 이후 리다이렉트 설정
+  oauth2:
+    success-redirect-uri: ${OAUTH2_SUCCESS_REDIRECT_URI}
+    failure-redirect-uri: ${OAUTH2_FAILURE_REDIRECT_URI}
+    cookie-secure: true
+
+  # 청첩장 사진 CDN 설정
+  invitation-photos:
+    cloudfront-base-url: ${INVITATION_PHOTOS_CLOUDFRONT_BASE_URL}

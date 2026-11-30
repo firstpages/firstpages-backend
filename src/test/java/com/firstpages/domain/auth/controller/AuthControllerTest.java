@@ -7,6 +7,7 @@ import com.firstpages.domain.auth.service.AuthService;
 import com.firstpages.domain.user.repository.UserRepository;
 import com.firstpages.global.config.SecurityConfig;
 import com.firstpages.global.exception.BusinessException;
+import com.firstpages.global.security.CsrfController;
 import com.firstpages.global.security.SecurityErrorResponseWriter;
 import com.firstpages.global.security.jwt.JwtAccessDeniedHandler;
 import com.firstpages.global.security.jwt.JwtAuthenticationEntryPoint;
@@ -27,15 +28,17 @@ import org.springframework.security.oauth2.client.registration.ClientRegistratio
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 // AuthController와 실제 Spring Security 필터 체인을 함께 검증
 @WebMvcTest(
-        controllers = AuthController.class,
+        controllers = {AuthController.class, CsrfController.class},
         properties = "app.cors.allowed-origins=http://localhost:5173"
 )
 @Import(SecurityConfig.class)
@@ -126,6 +129,33 @@ class AuthControllerTest {
                 any(),
                 any()
         );
+    }
+
+    @Test
+    @DisplayName("최초 발급한 CSRF 쿠키와 응답 토큰으로 재발급 및 로그아웃 요청을 검증한다")
+    void issuedCsrfTokenWorksForAuthRequests() throws Exception {
+        when(authService.reissue(OLD_REFRESH_TOKEN))
+                .thenReturn(new AuthTokenPairDto(NEW_ACCESS_TOKEN, NEW_REFRESH_TOKEN));
+
+        mockMvc.perform(get("/api/csrf"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.data.token").isNotEmpty())
+                .andExpect(result -> {
+                    Cookie issuedCookie = result.getResponse().getCookie(CSRF_COOKIE_NAME);
+                    assertNotNull(issuedCookie);
+                    jsonPath("$.data.token").value(issuedCookie.getValue()).match(result);
+
+                    for (String url : new String[]{REISSUE_URL, LOGOUT_URL}) {
+                        mockMvc.perform(post(url)
+                                        .cookie(refreshTokenCookie(), issuedCookie)
+                                        .header(CSRF_HEADER_NAME, issuedCookie.getValue()))
+                                .andExpect(status().isOk());
+                    }
+                });
+
+        verify(authService).reissue(OLD_REFRESH_TOKEN);
+        verify(authService).logout(OLD_REFRESH_TOKEN);
     }
 
     @Test

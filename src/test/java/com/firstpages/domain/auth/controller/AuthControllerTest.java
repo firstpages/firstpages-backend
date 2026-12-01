@@ -12,6 +12,7 @@ import com.firstpages.global.security.SecurityErrorResponseWriter;
 import com.firstpages.global.security.jwt.JwtAccessDeniedHandler;
 import com.firstpages.global.security.jwt.JwtAuthenticationEntryPoint;
 import com.firstpages.global.security.jwt.JwtProvider;
+import com.firstpages.global.security.jwt.JwtTokenType;
 import com.firstpages.global.security.oauth2.CustomOAuth2UserService;
 import com.firstpages.global.security.oauth2.OAuth2CookieManager;
 import com.firstpages.global.security.oauth2.handler.OAuth2AuthenticationFailureHandler;
@@ -155,6 +156,37 @@ class AuthControllerTest {
                 });
 
         verify(authService).reissue(OLD_REFRESH_TOKEN);
+        verify(authService).logout(OLD_REFRESH_TOKEN);
+    }
+
+    @Test
+    @DisplayName("로그인 상태에서 CSRF를 조회해도 기존 쿠키를 유지하고 로그아웃할 수 있다")
+    void existingCsrfTokenWorksForLoggedInUser() throws Exception {
+        long userId = 1L;
+        Cookie accessToken = new Cookie(OAuth2CookieManager.ACCESS_TOKEN, NEW_ACCESS_TOKEN);
+        Cookie existingCsrfToken = csrfCookie();
+
+        when(jwtProvider.getUserId(NEW_ACCESS_TOKEN, JwtTokenType.ACCESS)).thenReturn(userId);
+        when(userRepository.existsById(userId)).thenReturn(true);
+
+        mockMvc.perform(get("/api/csrf")
+                        .servletPath("/api/csrf")
+                        .secure(true)
+                        .cookie(accessToken, existingCsrfToken))
+                .andExpect(status().isOk())
+                .andExpect(cookie().doesNotExist(CSRF_COOKIE_NAME))
+                .andExpect(jsonPath("$.data.token").value(existingCsrfToken.getValue()));
+
+        verify(jwtProvider).getUserId(NEW_ACCESS_TOKEN, JwtTokenType.ACCESS);
+        verify(userRepository).existsById(userId);
+
+        mockMvc.perform(post(LOGOUT_URL)
+                        .servletPath(LOGOUT_URL)
+                        .secure(true)
+                        .cookie(accessToken, refreshTokenCookie(), existingCsrfToken)
+                        .header(CSRF_HEADER_NAME, existingCsrfToken.getValue()))
+                .andExpect(status().isOk());
+
         verify(authService).logout(OLD_REFRESH_TOKEN);
     }
 

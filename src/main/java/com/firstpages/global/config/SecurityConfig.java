@@ -18,7 +18,6 @@ import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
-import org.springframework.security.config.annotation.web.configurers.CsrfConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
@@ -91,7 +90,11 @@ public class SecurityConfig {
                 // 교차 출처 요청을 처리하도록 활성화
                 .cors(Customizer.withDefaults())
                 // 쿠키 자동 전송에 따른 CSRF 공격 방어
-                .csrf(CsrfConfigurer::spa)
+                .csrf(csrf -> csrf
+                        .spa()
+                        // 요청마다 JWT 인증을 복원할 때 기존 CSRF 쿠키 유지
+                        .sessionAuthenticationStrategy((authentication, request, response) -> {})
+                )
                 // Form Login 및 HTTP Basic 비활성화
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)

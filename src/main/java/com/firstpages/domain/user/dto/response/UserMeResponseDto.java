@@ -13,10 +13,13 @@ public class UserMeResponseDto {
 
     private final String nickname;
 
+    private final String profileImageUrl;
+
     public static UserMeResponseDto from(User user) {
         return new UserMeResponseDto(
                 user.getId(),
-                user.getNickname()
+                user.getNickname(),
+                user.getProfileImageUrl()
         );
     }
 }

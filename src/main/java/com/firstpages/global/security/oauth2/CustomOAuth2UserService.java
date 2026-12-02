@@ -64,6 +64,9 @@ public class CustomOAuth2UserService implements OAuth2UserService<OAuth2UserRequ
             ));
         }
 
+        // 사용자 프로필 사진 업데이트
+        user.updateProfileImageUrl(extractProfileImageUrl(oAuth2User.getAttributes()));
+
         // 내부 회원 ID를 가진 OAuth 인증 주체 반환
         return new CustomOAuth2User(
                 user.getId(),
@@ -95,29 +98,40 @@ public class CustomOAuth2UserService implements OAuth2UserService<OAuth2UserRequ
     }
 
     // 카카오 사용자 닉네임 추출
-    private String extractNickname(
-            Map<String, Object> attributes
-    ) {
-        Object accountObject = attributes.get("kakao_account");
+    private String extractNickname(Map<String, Object> attributes) {
+        Object value = extractProfile(attributes).get("nickname");
 
-        if (!(accountObject instanceof Map<?, ?> account)) {
-            return null;
-        }
-
-        Object profileObject = account.get("profile");
-
-        if (!(profileObject instanceof Map<?, ?> profile)) {
-            return null;
-        }
-
-        Object nicknameObject = profile.get("nickname");
-
-        if (!(nicknameObject instanceof String nickname)) {
+        if (!(value instanceof String nickname)) {
             return null;
         }
 
         String result = nickname.trim();
 
         return result.isEmpty() ? null : result;
+    }
+
+    // 카카오 사용자 프로필 사진 추출
+    private String extractProfileImageUrl(Map<String, Object> attributes) {
+        Map<?, ?> profile = extractProfile(attributes);
+
+        Object value = profile.get("thumbnail_image_url");
+
+        if (!(value instanceof String url) || url.isBlank()) {
+            return null;
+        }
+
+        return url;
+    }
+
+    private Map<?, ?> extractProfile(Map<String, Object> attributes) {
+        if (!(attributes.get("kakao_account") instanceof Map<?, ?> account)) {
+            return Map.of();
+        }
+
+        if (!(account.get("profile") instanceof Map<?, ?> profile)) {
+            return Map.of();
+        }
+
+        return profile;
     }
 }

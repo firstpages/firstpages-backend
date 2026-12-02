@@ -36,6 +36,9 @@ public class User {
     @Column(name = "nickname", length = 50)
     private String nickname;
 
+    @Column(name = "profile_image_url", length = 2048)
+    private String profileImageUrl;
+
     // 생성 시각
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -84,6 +87,11 @@ public class User {
     // 사용자 닉네임 변경
     public void updateNickname(String nickname) {
         this.nickname = nickname;
+    }
+
+    // 사용자 프로필 사진 변경
+    public void updateProfileImageUrl(String profileImageUrl) {
+        this.profileImageUrl = profileImageUrl;
     }
 
 }

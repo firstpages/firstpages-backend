@@ -28,6 +28,7 @@ spring:
             # 제공 받을 항목
             scope:
               - profile_nickname
+              - profile_image
 
         # 카카오 서버 정보
         provider:
@@ -37,7 +38,7 @@ spring:
             # 카카오에서 받은 인가 코드를 카카오 Access Token으로 교환하는 API 주소
             token-uri: https://kauth.kakao.com/oauth/token
             # 카카오 Access Token을 사용해 사용자 정보를 조회하는 API 주소
-            user-info-uri: https://kapi.kakao.com/v2/user/me
+            user-info-uri: https://kapi.kakao.com/v2/user/me?secure_resource=true
             # 카카오의 사용자 정보 응답에서 어떤 필드를 사용자를 구분하는 식별 속성으로 사용할지 지정
             user-name-attribute: id
 

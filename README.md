@@ -42,13 +42,123 @@
 
 ## 시스템 아키텍처
 
-
+> 추가할 예정입니다.
 
 ## ERD
 
 <p align="center">
   <img width="100%" alt="스크린샷 2026-12-07 오후 1 43 55" src="https://github.com/user-attachments/assets/33437066-6df9-4da3-968c-75be43278735" />
 </p>
+
+## 도메인 구성
+
+서비스의 비즈니스 기능을 기준으로 도메인을 분리하고, 각 도메인의 책임과 역할을 명확하게 구분했어요.
+
+| 도메인 | 주요 모델 | 역할 |
+| :--- | :--- | :--- |
+| 인증 | Refresh Token | 인증 토큰 발급·재발급 및 로그아웃 처리 |
+| 회원 | `User` | 소셜 로그인 계정, 사용자 프로필 및 회원 탈퇴 관리 |
+| 청첩장 | `Invitation`, `InvitationDocument` | 청첩장 작성본과 공개본, 공개 상태 및 사진 관리 |
+| 템플릿 | `Template` | 청첩장 디자인 템플릿 및 미리보기 제공 |
+| 참석 응답 | `Rsvp` | 신랑·신부 측 구분, 참석 여부, 동반 인원 및 식사 인원 관리 |
+| 방명록 | `Guestbook` | 하객의 이름과 축하 메시지 관리 |
+
+## API 엔드포인트
+
+#### 공개 API
+
+> 별도의 로그인 없이 청첩장 템플릿과 공개된 청첩장을 조회하고, 참석 응답과 축하 메시지를 남길 수 있어요.
+
+| Method | Endpoint | Description |
+| :---: | :--- | :--- |
+| ![GET](https://img.shields.io/badge/GET-61AFFE?style=flat-square) | `/api/templates` | 청첩장 템플릿 목록 조회 |
+| ![GET](https://img.shields.io/badge/GET-61AFFE?style=flat-square) | `/api/templates/{templateId}` | 청첩장 템플릿 상세 조회 |
+| ![GET](https://img.shields.io/badge/GET-61AFFE?style=flat-square) | `/api/public/invitations/{publicId}` | 공개 청첩장 조회 |
+| ![POST](https://img.shields.io/badge/POST-49CC90?style=flat-square) | `/api/public/invitations/{publicId}/rsvps` | 하객 참석 응답 제출 |
+| ![POST](https://img.shields.io/badge/POST-49CC90?style=flat-square) | `/api/public/invitations/{publicId}/guestbooks` | 방명록 작성 |
+
+#### 청첩장 관리 API
+
+> 나만의 청첩장을 만들고 수정할 수 있어요. 작성본과 공개본을 분리해 청첩장의 공개 여부를 관리해요.
+
+| Method | Endpoint | Description |
+| :---: | :--- | :--- |
+| ![POST](https://img.shields.io/badge/POST-49CC90?style=flat-square) | `/api/invitations` | 청첩장 생성 |
+| ![GET](https://img.shields.io/badge/GET-61AFFE?style=flat-square) | `/api/invitations` | 내 청첩장 목록 조회 |
+| ![GET](https://img.shields.io/badge/GET-61AFFE?style=flat-square) | `/api/invitations/{invitationId}` | 청첩장 작성본 상세 조회 |
+| ![PUT](https://img.shields.io/badge/PUT-FCA130?style=flat-square) | `/api/invitations/{invitationId}` | 청첩장 작성본 저장 (`multipart/form-data` 지원) |
+| ![POST](https://img.shields.io/badge/POST-49CC90?style=flat-square) | `/api/invitations/{invitationId}/publish` | 청첩장 공개 |
+| ![DELETE](https://img.shields.io/badge/DELETE-F93E3E?style=flat-square) | `/api/invitations/{invitationId}/publication` | 청첩장 공개 해제 |
+| ![DELETE](https://img.shields.io/badge/DELETE-F93E3E?style=flat-square) | `/api/invitations/{invitationId}` | 청첩장 삭제 |
+
+#### 참석 응답 및 방명록 관리 API
+
+> 청첩장 소유자는 하객이 남긴 참석 응답과 축하 메시지를 한곳에서 관리할 수 있어요.
+
+| Method | Endpoint | Description |
+| :---: | :--- | :--- |
+| ![GET](https://img.shields.io/badge/GET-61AFFE?style=flat-square) | `/api/invitations/{invitationId}/rsvps` | 참석 응답 목록 조회 |
+| ![PUT](https://img.shields.io/badge/PUT-FCA130?style=flat-square) | `/api/invitations/{invitationId}/rsvps/{rsvpId}` | 참석 응답 수정 |
+| ![DELETE](https://img.shields.io/badge/DELETE-F93E3E?style=flat-square) | `/api/invitations/{invitationId}/rsvps/{rsvpId}` | 참석 응답 삭제 |
+| ![GET](https://img.shields.io/badge/GET-61AFFE?style=flat-square) | `/api/invitations/{invitationId}/guestbooks` | 방명록 목록 조회 |
+| ![DELETE](https://img.shields.io/badge/DELETE-F93E3E?style=flat-square) | `/api/invitations/{invitationId}/guestbooks/{guestbookId}` | 방명록 삭제 |
+
+#### 인증 및 회원 API
+
+> 카카오 소셜 로그인을 기반으로 사용자 인증을 처리하고, 인증 토큰과 계정 정보를 관리해요.
+
+| Method | Endpoint | Description |
+| :---: | :--- | :--- |
+| ![GET](https://img.shields.io/badge/GET-61AFFE?style=flat-square) | `/oauth2/authorization/kakao` | 카카오 로그인 시작 |
+| ![GET](https://img.shields.io/badge/GET-61AFFE?style=flat-square) | `/login/oauth2/code/kakao` | 카카오 OAuth 2.0 콜백 |
+| ![GET](https://img.shields.io/badge/GET-61AFFE?style=flat-square) | `/api/csrf` | CSRF 토큰 조회 |
+| ![POST](https://img.shields.io/badge/POST-49CC90?style=flat-square) | `/api/auth/reissue` | 인증 토큰 재발급 |
+| ![POST](https://img.shields.io/badge/POST-49CC90?style=flat-square) | `/api/auth/logout` | 로그아웃 |
+| ![GET](https://img.shields.io/badge/GET-61AFFE?style=flat-square) | `/api/users/me` | 내 계정 정보 조회 |
+| ![DELETE](https://img.shields.io/badge/DELETE-F93E3E?style=flat-square) | `/api/users/me` | 회원 탈퇴 |
+
+## 폴더 구조
+
+도메인별로 비즈니스 로직을 분리하고, 공통 설정과 보안, 예외 처리 등 여러 도메인에서 사용하는 기능은 공통 영역에서 관리해요.
+
+외부 서비스와의 연동은 인프라 영역으로 분리하고, 실행 환경에 따라 설정 파일과 Docker Compose 구성을 관리해요.
+
+```text
+firstpages-backend/
+├── src/
+│   ├── main/
+│   │   ├── java/com/firstpages/
+│   │   │   ├── FirstpagesBackendApplication.java
+│   │   │   ├── domain/
+│   │   │   │   ├── auth/           # 토큰 발급·재발급 및 로그아웃
+│   │   │   │   ├── user/           # 회원 정보 조회 및 탈퇴
+│   │   │   │   ├── invitation/     # 청첩장 작성·공개 및 사진 관리
+│   │   │   │   ├── template/       # 청첩장 템플릿 조회
+│   │   │   │   ├── rsvp/           # 참석 응답 제출 및 관리
+│   │   │   │   └── guestbook/      # 방명록 작성 및 관리
+│   │   │   ├── global/
+│   │   │   │   ├── config/         # 애플리케이션 공통 설정
+│   │   │   │   ├── exception/      # 공통 예외 및 전역 예외 처리
+│   │   │   │   ├── response/       # 공통 API 응답 형식
+│   │   │   │   └── security/
+│   │   │   │       ├── jwt/        # JWT 검증 및 인증 필터
+│   │   │   │       └── oauth2/     # 소셜 로그인 및 인증 결과 처리
+│   │   │   └── infrastructure/
+│   │   │       └── kakao/          # 카카오 계정 연결 해제 API 연동
+│   │   └── resources/
+│   │       ├── application.yaml
+│   │       ├── application-local.yaml
+│   │       ├── application-prod.yaml
+│   │       └── db/migration/       # Flyway SQL 마이그레이션
+│   └── test/java/com/firstpages/   # 단위 테스트 및 통합 테스트
+├── build.gradle                    # 프로젝트 빌드 및 의존성 관리
+├── gradle/wrapper/                 # Gradle 실행 환경
+├── Dockerfile                      # 애플리케이션 이미지 빌드
+├── compose.yaml                    # 로컬 실행 환경
+├── compose.prod.yaml               # 운영 실행 환경
+├── .env.example                    # 로컬 환경 변수 예시
+└── .env.prod.example               # 운영 환경 변수 예시
+```
 
 ## 커밋 컨벤션
 
